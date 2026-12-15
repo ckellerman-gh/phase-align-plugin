@@ -27,7 +27,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(JUCE Catch2)
 
 juce_add_plugin(PhaseLockSub
-    COMPANY_NAME "PhaseLockAudio"
+    COMPANY_NAME "CarsonK"
     PLUGIN_MANUFACTURER_CODE Plsa
     PLUGIN_CODE Plsb
     FORMATS AU Standalone
