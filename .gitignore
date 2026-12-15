@@ -1,0 +1,12 @@
+build/
+_deps/
+cmake-build-*/
+.DS_Store
+*.xcuserstate
+*.component
+*.app
+.vscode/
+.idea/
+.env
+*.o
+*.a
