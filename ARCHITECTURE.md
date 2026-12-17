@@ -11,15 +11,18 @@
 | Build | `CMakeLists.txt` | CMake 3.22+ build configuration, `FetchContent` for JUCE `8.0.12` and Catch2 `v3.8.1`, `PhaseLockSub` (`AU`, `Standalone`) and `PhaseLockSubTests` targets. |
 | Docs | `ARCHITECTURE.md` | System architecture, signal flow, Hilbert network & PDC design, threading model, and debugging playbook. |
 | Plugin Core | `Source/PluginProcessor.h` / `.cpp` | `PhaseLockSubProcessor`: stereo main + optional stereo/mono sidechain bus layout, `AudioProcessorValueTreeState` (`apvts`), `AsyncUpdater` latency reporting (`setLatencySamples()`), lock-free `processBlock`. |
-| Plugin UI | `Source/PluginEditor.h` / `.cpp` | `PhaseLockSubEditor`: resizable dark utility UI (`720x420` default), 30 Hz `juce::Timer` polling telemetry and `ScopeBuffer`, APVTS attachments. |
+| Plugin UI | `Source/PluginEditor.h` / `.cpp` | `PhaseLockSubEditor`: resizable dark utility UI (`760x540` default), `ANALYZER`/`HELP` tabs, `FREEZE` toggle, 30 Hz `juce::Timer` polling telemetry, `ScopeBuffer`, and `RollingScopeBuffer`, APVTS attachments. |
 | DSP | `Source/DSP/Parameters.h` | `Params` IDs (`crossover`, `mode`, `lookahead`, `slew`, `trim`, `bypass`), `TrackingMode` enum (`Latch`, `Track`, `Manual`), `createParameterLayout()`. |
 | DSP | `Source/DSP/HilbertNetwork.h` | `AllpassZ2`, `HilbertChannel`, `HilbertPhaseMatcher`: 7-stage/branch double-precision elliptic polyphase IIR Hilbert transformer (`0.031°` max quadrature error, 20 Hz–20 kHz at 44.1/48/96 kHz). |
 | DSP | `Source/DSP/LookaheadDelay.h` | `LookaheadDelay`: pre-allocated power-of-2 ring buffer delaying analytic sub L/R, matched high L/R, dry L/R, kick `I`, and kick onset trigger by `0–15 ms` with click-free tap crossfade. |
 | DSP | `Source/DSP/PhaseDetector.h` | `PhaseDetector`: cross-analytic product $Z_k Z_s^*$, energy-weighted Re/Im smoothing, `-48 dBFS` dual energy gate, sidechain onset detector, `Latch`/`Track`/`Manual` state machine, shortest-path circular slewer. |
 | DSP | `Source/DSP/PhaseLockEngine.h` | `PhaseLockEngine`: owns LR4 crossovers (`juce::dsp::LinkwitzRileyFilter`), Hilbert networks, `LookaheadDelay`, `PhaseDetector`, correlation meter, and 5 ms dry/wet bypass crossfade. |
 | UI | `Source/UI/ScopeBuffer.h` | `ScopeBuffer`, `ScopeFrame`: lock-free `juce::AbstractFifo` ring of 4 fixed-size (`512`-point) kick-triggered oscilloscope snapshots with free-run fallback. |
+| UI | `Source/UI/RollingScopeBuffer.h` | `RollingScopeBuffer`, `RollingBin`: lock-free `juce::AbstractFifo` ring of 2.5 ms min/max envelope bins for the 1.5 s rolling oscilloscope. |
 | UI | `Source/UI/LookAndFeel.h` / `.cpp` | `PhaseLockLookAndFeel`: dark utility palette, custom rotary knob & segmented button styling. |
-| UI | `Source/UI/OscilloscopeComponent.h` / `.cpp` | `OscilloscopeComponent`: renders Pre-Aligned Sub (ghosted), Post-Aligned Sub (cyan), and Kick + Sub Sum (amber) with trigger marker. |
+| UI | `Source/UI/OscilloscopeComponent.h` / `.cpp` | `OscilloscopeComponent`: renders 48 ms cycle scope (Pre-Aligned Sub, Post-Aligned Sub, Kick + Sub Sum) with trigger marker and freeze state. |
+| UI | `Source/UI/RollingScopeComponent.h` / `.cpp` | `RollingScopeComponent`: renders 1.5 s scrolling min/max envelope analyzer beneath the cycle scope with kick onset markers and freeze state. |
+| UI | `Source/UI/HelpComponent.h` / `.cpp` | `HelpComponent`: scrollable reference tab breaking down signal flow, controls, modes, analyzers, freeze, and telemetry. |
 | UI | `Source/UI/TelemetryBarComponent.h` / `.cpp` | `TelemetryBarComponent`: bipolar low-band phase correlation meter (`-1.0` to `+1.0`), numeric rotation angle readout, and status badge. |
 | Tests | `Tests/DspTests.cpp` | Catch2 unit tests verifying flat LR4+Hilbert re-summation, 90° quadrature down to 25–30 Hz, `Latch`/`Track` 180° phase locking (`>0.95` correlation, click-free), `-48 dBFS` energy gate, PDC/bypass, and disabled sidechain safety. |
 

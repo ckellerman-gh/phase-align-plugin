@@ -516,3 +516,77 @@ TEST_CASE("Disabled sidechain passes audio cleanly without NaNs", "[sidechain]")
     for (int i = 0; i < 256; ++i)
         REQUIRE(std::isfinite(mainBuf.getSample(0, i)));
 }
+
+TEST_CASE("RollingScopeBuffer min-max envelope, kick markers, and SPSC overflow safety", "[rolling-scope]")
+{
+    PhaseLockSub::RollingScopeBuffer rolling;
+    const double fs = 48000.0;
+    rolling.prepare(fs);
+
+    const int samplesPerBin = rolling.getSamplesPerBin();
+    REQUIRE(samplesPerBin == 120); // 2.5 ms @ 48 kHz
+
+    // Push 3 bins worth of samples with known extrema and a kick marker in bin 1
+    for (int b = 0; b < 3; ++b)
+    {
+        for (int s = 0; s < samplesPerBin; ++s)
+        {
+            const float pre  = (s == 10) ? -0.4f : (s == 20 ? 0.6f : 0.0f);
+            const float post = (s == 30) ? -0.5f : (s == 40 ? 0.7f : 0.0f);
+            const float comp = (s == 50) ? -0.8f : (s == 60 ? 0.9f : 0.0f);
+            const bool kick  = (b == 1 && s == 5);
+            rolling.pushSample(pre, post, comp, kick);
+        }
+    }
+
+    std::vector<PhaseLockSub::RollingBin> pulled;
+    const int count = rolling.pullBins([&](const PhaseLockSub::RollingBin& bin)
+    {
+        pulled.push_back(bin);
+    });
+
+    REQUIRE(count == 3);
+    REQUIRE(pulled.size() == 3);
+    REQUIRE(pulled[0].preMin == -0.4f);
+    REQUIRE(pulled[0].preMax == 0.6f);
+    REQUIRE(pulled[0].postMin == -0.5f);
+    REQUIRE(pulled[0].postMax == 0.7f);
+    REQUIRE(pulled[0].compMin == -0.8f);
+    REQUIRE(pulled[0].compMax == 0.9f);
+    REQUIRE_FALSE(pulled[0].kickMarker);
+    REQUIRE(pulled[1].kickMarker);
+    REQUIRE_FALSE(pulled[2].kickMarker);
+
+    // Overflow safety: push more than kRollingFifoCap bins without pulling
+    const int overflowBins = PhaseLockSub::kRollingFifoCap + 40;
+    for (int b = 0; b < overflowBins; ++b)
+    {
+        for (int s = 0; s < samplesPerBin; ++s)
+            rolling.pushSample(0.1f, 0.2f, 0.3f, false);
+    }
+
+    int overflowPulled = 0;
+    rolling.pullBins([&](const PhaseLockSub::RollingBin&) { ++overflowPulled; });
+    REQUIRE(overflowPulled > 0);
+    REQUIRE(overflowPulled <= PhaseLockSub::kRollingFifoCap);
+
+    // End-to-end engine emission into rollingScopeBuffer
+    PhaseLockSub::PhaseLockEngine engine;
+    engine.prepare(fs, 256);
+    PhaseLockSub::EngineParams params;
+    params.mode = PhaseLockSub::TrackingMode::Manual;
+
+    juce::AudioBuffer<float> mainBuf(2, 256);
+    mainBuf.clear();
+    for (int i = 0; i < 256; ++i)
+    {
+        const float v = static_cast<float>(0.4 * std::sin(2.0 * kPi * 60.0 * i / fs));
+        mainBuf.setSample(0, i, v);
+        mainBuf.setSample(1, i, v);
+    }
+
+    engine.process(mainBuf, nullptr, params);
+    int engineBins = 0;
+    engine.getRollingScopeBuffer().pullBins([&](const PhaseLockSub::RollingBin&) { ++engineBins; });
+    REQUIRE(engineBins == 2); // 256 / 120 = 2 complete bins
+}

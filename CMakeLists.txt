@@ -52,10 +52,15 @@ target_sources(PhaseLockSub
         Source/DSP/PhaseDetector.h
         Source/DSP/PhaseLockEngine.h
         Source/UI/ScopeBuffer.h
+        Source/UI/RollingScopeBuffer.h
         Source/UI/LookAndFeel.h
         Source/UI/LookAndFeel.cpp
         Source/UI/OscilloscopeComponent.h
         Source/UI/OscilloscopeComponent.cpp
+        Source/UI/RollingScopeComponent.h
+        Source/UI/RollingScopeComponent.cpp
+        Source/UI/HelpComponent.h
+        Source/UI/HelpComponent.cpp
         Source/UI/TelemetryBarComponent.h
         Source/UI/TelemetryBarComponent.cpp
 )

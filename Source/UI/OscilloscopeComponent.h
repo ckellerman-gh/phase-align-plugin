@@ -12,11 +12,13 @@ public:
     OscilloscopeComponent() = default;
 
     void setFrame(const ScopeFrame& newFrame);
+    void setFrozen(bool shouldFreeze);
     void paint(juce::Graphics& g) override;
 
 private:
     ScopeFrame frame {};
     float displayPeak = 0.25f;
+    bool frozen = false;
 };
 
 } // namespace PhaseLockSub
