@@ -23,6 +23,15 @@ void OscilloscopeComponent::setFrame(const ScopeFrame& newFrame)
     repaint();
 }
 
+void OscilloscopeComponent::setFrozen(bool shouldFreeze)
+{
+    if (frozen != shouldFreeze)
+    {
+        frozen = shouldFreeze;
+        repaint();
+    }
+}
+
 void OscilloscopeComponent::paint(juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
@@ -30,8 +39,8 @@ void OscilloscopeComponent::paint(juce::Graphics& g)
     // Panel background & hairline border
     g.setColour(Palette::bgWell);
     g.fillRoundedRectangle(bounds, 6.0f);
-    g.setColour(Palette::border);
-    g.drawRoundedRectangle(bounds.reduced(0.5f), 6.0f, 1.0f);
+    g.setColour(frozen ? Palette::accentAmber.withAlpha(0.65f) : Palette::border);
+    g.drawRoundedRectangle(bounds.reduced(0.5f), 6.0f, frozen ? 1.4f : 1.0f);
 
     const auto plot = bounds.reduced(8.0f, 8.0f);
     const float midY = plot.getCentreY();
@@ -84,9 +93,27 @@ void OscilloscopeComponent::paint(juce::Graphics& g)
     g.setColour(Palette::accentAmber);
     g.strokePath(buildPath(frame.composite), juce::PathStrokeType(2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
+    // Top-left title & frozen badge
+    const float legY = plot.getY() + 2.0f;
+    g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
+    g.setColour(Palette::textMuted);
+    g.drawText("CYCLE SCOPE (48 ms)", static_cast<int>(plot.getX() + 4.0f), static_cast<int>(legY),
+               140, 14, juce::Justification::centredLeft);
+
+    if (frozen)
+    {
+        const juce::Rectangle<float> pill(plot.getX() + 146.0f, legY + 0.5f, 54.0f, 13.0f);
+        g.setColour(Palette::accentAmber.withAlpha(0.18f));
+        g.fillRoundedRectangle(pill, 3.0f);
+        g.setColour(Palette::accentAmber.withAlpha(0.75f));
+        g.drawRoundedRectangle(pill, 3.0f, 1.0f);
+        g.setColour(Palette::accentAmber);
+        g.setFont(juce::Font(juce::FontOptions(9.5f, juce::Font::bold)));
+        g.drawText("FROZEN", pill, juce::Justification::centred);
+    }
+
     // Top-right legend
     g.setFont(juce::Font(juce::FontOptions(11.0f)));
-    const float legY = plot.getY() + 2.0f;
     float legX = plot.getRight() - 8.0f;
 
     auto drawLegendItem = [&](const juce::String& label, juce::Colour col)

@@ -3,8 +3,10 @@
 #include <array>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
+#include "UI/HelpComponent.h"
 #include "UI/LookAndFeel.h"
 #include "UI/OscilloscopeComponent.h"
+#include "UI/RollingScopeComponent.h"
 #include "UI/TelemetryBarComponent.h"
 
 class PhaseLockSubEditor : public juce::AudioProcessorEditor,
@@ -18,16 +20,33 @@ public:
     void resized() override;
 
 private:
+    enum class ActiveTab
+    {
+        Analyzer = 0,
+        Help     = 1
+    };
+
     void timerCallback() override;
     void setModeIndex(int index);
     void syncModeButtons();
+    void setActiveTab(ActiveTab tab);
+    void setFrozen(bool shouldFreeze);
 
     PhaseLockSubProcessor& audioProcessor;
     PhaseLockSub::PhaseLockLookAndFeel lookAndFeel;
 
     PhaseLockSub::OscilloscopeComponent oscilloscope;
+    PhaseLockSub::RollingScopeComponent rollingScope;
     PhaseLockSub::TelemetryBarComponent telemetryBar;
-    PhaseLockSub::ScopeFrame scopeFrame {};
+    PhaseLockSub::HelpComponent         helpView;
+    PhaseLockSub::ScopeFrame            scopeFrame {};
+
+    ActiveTab activeTab = ActiveTab::Analyzer;
+    bool isFrozen       = false;
+
+    juce::TextButton analyzerTabButton { "ANALYZER" };
+    juce::TextButton helpTabButton     { "HELP" };
+    juce::TextButton freezeButton      { "FREEZE" };
 
     struct RotaryControl
     {

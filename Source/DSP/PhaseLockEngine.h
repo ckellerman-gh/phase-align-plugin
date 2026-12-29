@@ -12,6 +12,7 @@
 #include "Parameters.h"
 #include "PhaseDetector.h"
 #include "../UI/ScopeBuffer.h"
+#include "../UI/RollingScopeBuffer.h"
 
 namespace PhaseLockSub
 {
@@ -50,6 +51,7 @@ public:
         lookaheadDelay.prepare(sampleRate, 15.0);
         detector.prepare(sampleRate);
         scopeBuffer.prepare(sampleRate);
+        rollingScopeBuffer.prepare(sampleRate);
 
         crossoverSmoothed.reset(sampleRate, 0.02);
         crossoverSmoothed.setCurrentAndTargetValue(120.0f);
@@ -76,6 +78,7 @@ public:
         lookaheadDelay.reset();
         detector.reset();
         scopeBuffer.reset();
+        rollingScopeBuffer.reset();
 
         corrNum  = 0.0;
         corrDenK = 0.0;
@@ -210,6 +213,11 @@ public:
                                    static_cast<float>(composite),
                                    d.kickOnset);
 
+            rollingScopeBuffer.pushSample(static_cast<float>(preLowMono),
+                                          static_cast<float>(postLowMono),
+                                          static_cast<float>(composite),
+                                          d.kickOnset);
+
             if (det.isGated || !hasSc)
             {
                 corrNum  *= (1.0 - alphaCorr);
@@ -239,6 +247,7 @@ public:
     bool  isGated() const noexcept { return gatedTelemetry.load(std::memory_order_relaxed); }
     bool  hasSidechain() const noexcept { return hasSidechainTelemetry.load(std::memory_order_relaxed); }
     ScopeBuffer& getScopeBuffer() noexcept { return scopeBuffer; }
+    RollingScopeBuffer& getRollingScopeBuffer() noexcept { return rollingScopeBuffer; }
 
 private:
     double sampleRate  = 48000.0;
@@ -254,7 +263,8 @@ private:
 
     LookaheadDelay lookaheadDelay;
     PhaseDetector  detector;
-    ScopeBuffer    scopeBuffer;
+    ScopeBuffer        scopeBuffer;
+    RollingScopeBuffer rollingScopeBuffer;
 
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> crossoverSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> bypassSmoothed;
